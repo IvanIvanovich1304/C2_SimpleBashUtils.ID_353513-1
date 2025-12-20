@@ -1,0 +1,20 @@
+line one
+line TWO
+Line three
+line four
+line five
+SIXTH line
+seventh line
+Eighth Line
+ninth line
+TENTH LINE
+
+apple banana cherry
+APPLE BANANA CHERRY
+Apple Banana Cherry
+
+test line with PATTERN
+another test line
+pattern matching test
+TEST PATTERN line
+end of file

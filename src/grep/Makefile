@@ -26,13 +26,8 @@ clean:
 rebuild: clean all
 
 # Тестирование
-test: $(TARGET)
-	@echo "Running basic tests..."
-	@echo "Test 1: Search for pattern in file"
-	@echo "hello world" > test1.txt
-	@echo "test line" >> test1.txt
-	@./$(TARGET) "hello" test1.txt || true
-	@rm -f test1.txt
+test_3: $(TARGET)
+	./$(TARGET) -E '\b[1-9][0-9]{3,}\b|\b1[1-9][0-9]{2}\b|\b2[0-9]{3}\b' ../grep_test/test_grep3.txt
 
 # Стиль кода (если используется cppcheck или clang-format)
 style:
@@ -41,5 +36,8 @@ style:
 # Проверка на утечки памяти (если установлен valgrind)
 leak: $(TARGET)
 	valgrind --leak-check=full --show-leak-kinds=all ./$(TARGET) "pattern" test.txt 2>&1
+
+leak_3: $(TARGET)
+	valgrind --leak-check=full --show-leak-kinds=all ./$(TARGET) -E '\b[1-9][0-9]{3,}\b|\b1[1-9][0-9]{2}\b|\b2[0-9]{3}\b' ../grep_test/test_grep3.txt 2>&1
 
 .PHONY: all clean rebuild test style leak
