@@ -163,31 +163,33 @@ bool contains_any_pattern(const char* line, int line_len,
  * @brief Обрабатывает одиночные флаги
  */
 bool process_simple_flags(const char* arg, GrepOptions* opts) {
+  bool processed = false;
+
   if (strcmp(arg, "-i") == 0) {
     opts->ignore_case = true;
-    return true;
+    processed = true;
   }
   if (strcmp(arg, "-v") == 0) {
     opts->invert_match = true;
-    return true;
+    processed = true;
   }
   if (strcmp(arg, "-c") == 0) {
     opts->count_only = true;
-    return true;
+    processed = true;
   }
   if (strcmp(arg, "-l") == 0) {
     opts->files_with_matches = true;
-    return true;
+    processed = true;
   }
   if (strcmp(arg, "-n") == 0) {
     opts->line_numbers = true;
-    return true;
+    processed = true;
   }
   if (strcmp(arg, "-E") == 0) {
     opts->use_regex = true;
-    return true;
+    processed = true;
   }
-  return false;
+  return processed;
 }
 
 /**
@@ -243,36 +245,55 @@ int process_options(int argc, char* argv[], GrepOptions* opts) {
     }
 
     // Неизвестный флаг
-    fprintf(stderr, "grep: invalid option -- '%s'\n", argv[i] + 1);
+    fprintf(stderr, "%s: invalid option -- '%s'\n", argv[0], argv[i] + 1);
+    fprintf(stderr, "Usage: %s [OPTION]... PATTERN [FILE]...\n", argv[0]);
     exit(EXIT_FAILURE);
   }
 
   return argc;
 }
 
-/**
- * @brief Обрабатывает один файл
- */
-int process_file(const char* filename, const GrepOptions* opts,
+// Основная функция обработки файла
+int process_file(const char* filename, char* argv[], const GrepOptions* opts,
                  bool multiple_files) {
   FILE* fp = stdin;
+
+  // Обработка открытия файла
   if (filename) {
     fp = fopen(filename, "r");
     if (!fp) {
-      fprintf(stderr, "grep: %s: No such file or directory\n", filename);
+      fprintf(stderr, ".%s: %s: No such file or directory\n", argv[0],
+              filename);
       return -1;
     }
   }
 
+  // Обработка содержимого файла
+  int result = scan_file_for_matches(fp, filename, opts, multiple_files);
+
+  if (filename) fclose(fp);
+  return result;
+}
+
+// Функция сканирования файла на совпадения
+int scan_file_for_matches(FILE* fp, const char* filename,
+                          const GrepOptions* opts, bool multiple_files) {
+  MatchScanner scanner = {0};
+  scanner.filename = filename;
+  scanner.opts = opts;
+  scanner.multiple_files = multiple_files;
+
+  return execute_file_scan(&scanner, fp);
+}
+
+// Исполнение сканирования
+int execute_file_scan(MatchScanner* scanner, FILE* fp) {
   char* line = NULL;
   size_t line_len = 0;
   int read;
-  int line_number = 0;
-  int match_count = 0;
-  bool file_has_match = false;
 
   while ((read = portable_getline(&line, &line_len, fp)) != -1) {
-    line_number++;
+    scanner->line_number++;
 
     // Удаляем символ новой строки
     int actual_len = read;
@@ -281,60 +302,74 @@ int process_file(const char* filename, const GrepOptions* opts,
       actual_len--;
     }
 
-    bool matches = contains_any_pattern(line, actual_len, opts);
-
-    // Применяем инверсию (-v)
-    if (opts->invert_match) {
-      matches = !matches;
-    }
-
-    if (matches) {
-      match_count++;
-      file_has_match = true;
-
-      if (opts->files_with_matches) {
-        free(line);
-        if (filename) fclose(fp);
-
-        if (filename) {
-          printf("%s\n", filename);
-        }
-        return 0;
-      }
-
-      if (!opts->count_only) {
-        if (multiple_files && filename) {
-          printf("%s:", filename);
-        }
-
-        if (opts->line_numbers) {
-          printf("%d:", line_number);
-        }
-
-        printf("%s\n", line);
-      }
+    if (process_line(scanner, line, actual_len)) {
+      free(line);
+      return 0;  // Ранний выход для files_with_matches
     }
   }
 
   if (line) free(line);
-  if (filename) fclose(fp);
+  return finalize_scan_result(scanner);
+}
 
-  if (opts->count_only) {
-    if (multiple_files && filename) {
-      printf("%s:", filename);
-    }
-    printf("%d\n", match_count);
+// Обработка одной строки
+bool process_line(MatchScanner* scanner, char* line, int length) {
+  bool matches = contains_any_pattern(line, length, scanner->opts);
+
+  if (scanner->opts->invert_match) {
+    matches = !matches;
   }
 
-  if (opts->files_with_matches && !file_has_match) {
+  if (matches) {
+    scanner->match_count++;
+    scanner->file_has_match = true;
+
+    if (scanner->opts->files_with_matches) {
+      if (scanner->filename) {
+        printf("%s\n", scanner->filename);
+      }
+      return true;  // Завершить сканирование
+    }
+
+    if (!scanner->opts->count_only) {
+      print_matched_line(scanner, line);
+    }
+  }
+
+  return false;
+}
+
+// Вывод найденной строки
+void print_matched_line(MatchScanner* scanner, const char* line) {
+  if (scanner->multiple_files && scanner->filename) {
+    printf("%s:", scanner->filename);
+  }
+
+  if (scanner->opts->line_numbers) {
+    printf("%d:", scanner->line_number);
+  }
+
+  printf("%s\n", line);
+}
+
+// Завершение сканирования и вывод результата
+int finalize_scan_result(MatchScanner* scanner) {
+  if (scanner->opts->count_only) {
+    if (scanner->multiple_files && scanner->filename) {
+      printf("%s:", scanner->filename);
+    }
+    printf("%d\n", scanner->match_count);
+  }
+
+  if (scanner->opts->files_with_matches && !scanner->file_has_match) {
     return 1;
   }
 
-  if (opts->count_only || opts->files_with_matches) {
-    return file_has_match ? 0 : 1;
+  if (scanner->opts->count_only || scanner->opts->files_with_matches) {
+    return scanner->file_has_match ? 0 : 1;
   }
 
-  return match_count > 0 ? 0 : 1;
+  return scanner->match_count > 0 ? 0 : 1;
 }
 
 /**
@@ -343,7 +378,6 @@ int process_file(const char* filename, const GrepOptions* opts,
 int main(int argc, char* argv[]) {
   if (argc < 2) {
     fprintf(stderr, "Usage: %s [OPTION]... PATTERN [FILE]...\n", argv[0]);
-    fprintf(stderr, "Try '%s --help' for more information.\n", argv[0]);
     return 2;
   }
 
@@ -351,7 +385,7 @@ int main(int argc, char* argv[]) {
   int file_index = process_options(argc, argv, &opts);
 
   if (opts.pattern_count == 0) {
-    fprintf(stderr, "grep: pattern not specified\n");
+    fprintf(stderr, "%s: pattern not specified\n", argv[0]);
     return 2;
   }
 
@@ -367,13 +401,13 @@ int main(int argc, char* argv[]) {
   int files_processed = 0;
 
   if (num_files == 0) {
-    int result = process_file(NULL, &opts, false);
+    int result = process_file(NULL, argv, &opts, false);
     if (result >= 0) {
       exit_status = (result > 0) ? 1 : 0;
     }
   } else {
     for (int i = file_index; i < argc; i++) {
-      int result = process_file(argv[i], &opts, multiple_files);
+      int result = process_file(argv[i], argv, &opts, multiple_files);
       if (result >= 0) {
         files_processed++;
         if (result == 0 && exit_status == 1) {
