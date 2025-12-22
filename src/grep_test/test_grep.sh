@@ -202,12 +202,12 @@ main() {
         ((failed++))
     fi
     
-    # Тест 12: Флаг -e с несколькими паттернами
-    #if run_test "Флаг -e (2 паттерна)" "-e Hello -e world" "" "$TEST_FILE1"; then
-    #    ((passed++))
-    #else
-    #    ((failed++))
-    #fi
+    Тест 12: Флаг -e с несколькими паттернами
+    if run_test "Флаг -e (2 паттерна)" "-e Hello -e world" "" "$TEST_FILE1"; then
+        ((passed++))
+    else
+        ((failed++))
+    fi
     
     # Тест 13: Флаг -l с несколькими файлами
     if run_test "Флаг -l с несколькими файлами" "-l" "test" "$TEST_FILE1 $TEST_FILE2 $TEST_FILE3"; then
@@ -223,7 +223,7 @@ main() {
         ((failed++))
     fi
     
-     Тест 15: Комбинация всех флагов
+    # Тест 15: Комбинация всех флагов
     if run_test "Комплексный тест" "-i -v -n -e hello -e test" "" "$TEST_FILE1"; then
         ((passed++))
     else
