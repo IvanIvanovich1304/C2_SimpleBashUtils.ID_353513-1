@@ -53,7 +53,6 @@ int process_file(const char* filename, char* argv[], const GrepOptions* opts,
                  bool multiple_files);
 int scan_file_for_matches(FILE* fp, const char* filename,
                           const GrepOptions* opts, bool multiple_files);
-int execute_file_scan(MatchScanner* scanner, FILE* fp);
 bool process_line(MatchScanner* scanner, char* line, int length);
 void print_matched_line(MatchScanner* scanner, const char* line);
 int finalize_scan_result(MatchScanner* scanner);

@@ -42,7 +42,7 @@ void add_pattern(GrepOptions* opts, const char* pattern) {
     // Перераспределяем память для массивов
     char** new_patterns = realloc(opts->patterns, new_capacity * sizeof(char*));
     if (!new_patterns) {
-      fprintf(stderr, "grep: memory allocation failed\n");
+      fprintf(stderr, "./s21_grep: memory allocation failed\n");
       exit(EXIT_FAILURE);
     }
     opts->patterns = new_patterns;
@@ -58,7 +58,7 @@ void add_pattern(GrepOptions* opts, const char* pattern) {
   // Добавляем шаблон
   opts->patterns[opts->pattern_count] = my_strdup(pattern);
   if (!opts->patterns[opts->pattern_count]) {
-    fprintf(stderr, "grep: memory allocation failed\n");
+    fprintf(stderr, "s21_grep: memory allocation failed\n");
     exit(EXIT_FAILURE);
   }
   opts->pattern_count++;
@@ -221,7 +221,7 @@ int process_options(int argc, char* argv[], GrepOptions* opts) {
     if (strcmp(argv[i], "--") == 0) {
       if (i + 1 < argc && opts->pattern_count == 0) {
         // Первый аргумент после "--" - это шаблон
-        add_pattern(opts, argv[i + 1]);
+       add_pattern(opts, argv[i + 1]);
         return i + 2;
       }
       return i + 1;
@@ -280,43 +280,34 @@ int process_file(const char* filename, char* argv[], const GrepOptions* opts,
   return result;
 }
 
-// Функция сканирования файла на совпадения
+// Функция сканирования файла на совпадения 
 int scan_file_for_matches(FILE* fp, const char* filename,
                           const GrepOptions* opts, bool multiple_files) {
-  MatchScanner scanner = {0};
-  scanner.filename = filename;
-  scanner.opts = opts;
-  scanner.multiple_files = multiple_files;
+    MatchScanner scanner = {0};
+    scanner.filename = filename;
+    scanner.opts = opts;
+    scanner.multiple_files = multiple_files;
+    
+    char* line = NULL;
+    size_t line_len = 0;
 
-  return execute_file_scan(&scanner, fp);
-}
+    while (portable_getline(&line, &line_len, fp) != -1) {
+        scanner.line_number++;
+        
+        int read = strlen(line); // или сохраняем значение getline
+        if (read > 0 && line[read - 1] == '\n') {
+            line[read - 1] = '\0';
+            read--;
+        }
 
-// Исполнение сканирования
-int execute_file_scan(MatchScanner* scanner, FILE* fp) {
-  char* line = NULL;
-  size_t line_len = 0;
-  int read;
-
-  while ((read = portable_getline(&line, &line_len, fp)) != -1) {
-    scanner->line_number++;
-
-    // Удаляем символ новой строки
-    int actual_len = read;
-    if (read > 0 && line[read - 1] == '\n') {
-      line[read - 1] = '\0';
-      actual_len--;
+        if (process_line(&scanner, line, read)) {
+            free(line);
+            return 0;
+        }
     }
-
-    if (process_line(scanner, line, actual_len)) {
-      free(line);    // Освобождаем
-      line = NULL;   // ДОБАВЬТЕ: обнуляем указатель
-      line_len = 0;  // ДОБАВЬТЕ: сбрасываем длину
-      return 0;      // Ранний выход для files_with_matches
-    }
-  }
-
-  if (line) free(line);
-  return finalize_scan_result(scanner);
+    
+    free(line);
+    return finalize_scan_result(&scanner);
 }
 
 // Обработка одной строки
