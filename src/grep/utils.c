@@ -11,11 +11,13 @@ int portable_getline(char** lineptr, size_t* n, FILE* stream) {
   const size_t INITIAL_SIZE = 128;
   const size_t GROWTH_FACTOR = 2;
 
+  // Инициализация буфера
   if (*lineptr == NULL || *n == 0) {
-    *lineptr = (char*)malloc(INITIAL_SIZE);
-    if (*lineptr == NULL) {
+    char* new_buf = (char*)malloc(INITIAL_SIZE);
+    if (new_buf == NULL) {
       return -1;
     }
+    *lineptr = new_buf;
     *n = INITIAL_SIZE;
   }
 
@@ -23,10 +25,22 @@ int portable_getline(char** lineptr, size_t* n, FILE* stream) {
   int c;
 
   while ((c = fgetc(stream)) != EOF) {
+    // Проверка необходимости увеличения буфера
     if (pos + 1 >= *n) {
+      // Проверка на переполнение
+      if (*n > SIZE_MAX / GROWTH_FACTOR) {
+        free(*lineptr);
+        *lineptr = NULL;
+        *n = 0;
+        return -1;
+      }
+
       size_t new_size = *n * GROWTH_FACTOR;
       char* new_ptr = (char*)realloc(*lineptr, new_size);
       if (new_ptr == NULL) {
+        free(*lineptr);  // ВАЖНО: освобождаем старую память
+        *lineptr = NULL;
+        *n = 0;
         return -1;
       }
       *lineptr = new_ptr;
@@ -40,8 +54,16 @@ int portable_getline(char** lineptr, size_t* n, FILE* stream) {
     }
   }
 
-  if (pos == 0 && c == EOF) {
+  // Обработка EOF
+  if (ferror(stream)) {
+    free(*lineptr);
+    *lineptr = NULL;
+    *n = 0;
     return -1;
+  }
+
+  if (pos == 0 && c == EOF) {
+    return -1;  // EOF без данных
   }
 
   (*lineptr)[pos] = '\0';

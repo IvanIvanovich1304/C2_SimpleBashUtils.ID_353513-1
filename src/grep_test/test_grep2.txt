@@ -1,0 +1,63 @@
+# test_grep_input.txt
+# Этот файл используется для тестирования различных флагов grep
+
+# Строки для поиска без учета регистра
+Hello world
+hello WORLD
+HELLO World
+hElLo wOrLd
+
+# Строки для тестирования флага -v (инверсии поиска)
+This line should be excluded
+That line should be excluded
+Another excluded line
+
+# Строки с повторяющимися паттернами
+test test test
+testing multiple test patterns
+no match here
+
+# Строки с разными регистрами для -i
+CAT dog mouse
+cat DOG mouse
+Cat Dog Mouse
+cAt DoG mOuSe
+
+# Пустые строки и строки с пробелами
+
+   
+   
+   
+# Строки для тестирования нескольких паттернов (-e)
+apple fruit
+banana fruit
+cherry fruit
+dog animal
+cat animal
+bird animal
+
+# Строки с номерами
+Line number 1
+Line number 2
+Line number 3
+Line number 4
+Line number 5
+
+# Строки для сложных поисков
+The quick brown fox jumps over the lazy dog
+The QUICK brown fox jumps over the LAZY dog
+the quick brown fox jumps over the lazy dog
+A quick brown fox jumps over a lazy dog
+
+# Еще несколько строк для тестирования
+ERROR: Something went wrong
+WARNING: This might be an issue
+INFO: Everything is fine
+DEBUG: Detailed information
+error: something went wrong
+warning: this might be an issue
+info: everything is fine
+debug: detailed information
+
+# Конец файла
+End of test file

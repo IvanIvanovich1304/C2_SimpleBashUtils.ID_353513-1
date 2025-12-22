@@ -106,6 +106,11 @@ int compile_regexes(GrepOptions* opts) {
   opts->regexes_compiled = malloc(opts->pattern_count * sizeof(bool));
 
   if (!opts->regexes || !opts->regexes_compiled) {
+    // Освобождаем выделенную память перед возвратом ошибки
+    if (opts->regexes) free(opts->regexes);
+    if (opts->regexes_compiled) free(opts->regexes_compiled);
+    opts->regexes = NULL;
+    opts->regexes_compiled = NULL;
     fprintf(stderr, "grep: memory allocation failed\n");
     return -1;
   }
@@ -303,8 +308,10 @@ int execute_file_scan(MatchScanner* scanner, FILE* fp) {
     }
 
     if (process_line(scanner, line, actual_len)) {
-      free(line);
-      return 0;  // Ранний выход для files_with_matches
+      free(line);    // Освобождаем
+      line = NULL;   // ДОБАВЬТЕ: обнуляем указатель
+      line_len = 0;  // ДОБАВЬТЕ: сбрасываем длину
+      return 0;      // Ранний выход для files_with_matches
     }
   }
 
