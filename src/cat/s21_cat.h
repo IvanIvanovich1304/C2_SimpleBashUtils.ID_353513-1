@@ -21,6 +21,7 @@ bool process_simple_flags(const char* arg, CatOptions* opts);
 void process_options(int argc, char* argv[], CatOptions* opts, int* file_index);
 void process_char(unsigned char c, const CatOptions* opts, char output[5],
                   int* out_len);
-void cat_file(FILE* fp, const CatOptions* opts, int* line_num_ptr);
+void cat_file(FILE* fp, const CatOptions* opts, int* line_num_ptr,
+              bool is_first_file);
 
 #endif  // S21_CAT_H

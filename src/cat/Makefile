@@ -1,10 +1,11 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Werror -std=c11 -pedantic
+CFLAGS = -Wall -Wextra -Werror -std=c11 -pedantic -g
 
 TARGET = s21_cat
-SOURCES = s21_cat.c utils.c
+SOURCES = s21_cat.c
 OBJS = $(SOURCES:.c=.o)
 HEADERS = s21_cat.h
+TEST_SCRIPT = ../cat_test/test_cat.sh
 
 all: $(TARGET)
 
@@ -21,17 +22,15 @@ clean:
 rebuild: clean all
 
 test: $(TARGET)
-	@echo "Running basic tests..."
-	@echo "Test 1: Search for pattern in file"
-	@echo "hello world" > test1.txt
-	@echo "test line" >> test1.txt
-	@./$(TARGET) "hello" test1.txt || true
-	@rm -f test1.txt
+	chmod +x $(TEST_SCRIPT)
+	./$(TEST_SCRIPT)
+	
 
 style:
 	clang-format -i *.c *.h
 
 leak: $(TARGET)
-	valgrind --leak-check=full --show-leak-kinds=all ./$(TARGET) ../cat_test/test.txt 2>&1
+	chmod +x $(TEST_SCRIPT)
+	valgrind --leak-check=full --show-leak-kinds=all ./$(TEST_SCRIPT)
 
 .PHONY: all clean rebuild test style leak

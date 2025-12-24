@@ -1,5 +1,0 @@
-test pattern
-testing pattern matching
-another line
-pattern found here
-last line
