@@ -1,8 +1,7 @@
 #include "s21_grep.h"
 
-/**
- * @brief Инициализирует структуру опций значениями по умолчанию
- */
+// Инициализирует структуру опций значениями по умолчанию
+
 void init_options(GrepOptions* opts) {
   opts->ignore_case = false;
   opts->invert_match = false;
@@ -34,9 +33,8 @@ char* my_strdup(const char* str) {
   return copy;
 }
 
-/**
- * @brief Добавляет шаблон в массив шаблонов
- */
+// Добавляет шаблон в массив шаблонов
+
 void add_pattern(GrepOptions* opts, const char* pattern) {
   int success = 0;
 
@@ -77,9 +75,8 @@ void add_pattern(GrepOptions* opts, const char* pattern) {
   }
 }
 
-/**
- * @brief Освобождает ресурсы
- */
+// Освобождает ресурсы
+
 void cleanup_options(GrepOptions* opts) {
   // Освобождаем регулярные выражения
   if (opts->regexes) {
@@ -109,9 +106,8 @@ void cleanup_options(GrepOptions* opts) {
   }
 }
 
-/**
- * @brief Компилирует все регулярные выражения
- */
+// Компилирует все регулярные выражения
+
 int compile_regexes(GrepOptions* opts) {
   int result = -1;
 
@@ -162,9 +158,8 @@ int compile_regexes(GrepOptions* opts) {
   return result;
 }
 
-/**
- * @brief Проверяет, содержит ли строка любой из шаблонов
- */
+// Проверяет, содержит ли строка любой из шаблонов
+
 bool contains_any_pattern(const char* line, int line_len,
                           const GrepOptions* opts) {
   bool found = false;
@@ -184,9 +179,8 @@ bool contains_any_pattern(const char* line, int line_len,
   return found;
 }
 
-/**
- * @brief Обрабатывает одиночные флаги
- */
+// Обрабатывает одиночные флаги
+
 bool process_simple_flags(const char* arg, GrepOptions* opts) {
   bool processed = false;
 
@@ -213,9 +207,8 @@ bool process_simple_flags(const char* arg, GrepOptions* opts) {
   return processed;
 }
 
-/**
- * @brief Обрабатывает флаг -e с шаблоном
- */
+// Обрабатывает флаг -e с шаблоном
+
 int process_e_flag(int argc, char* argv[], int current_idx, GrepOptions* opts) {
   int next_idx = current_idx;
 
@@ -230,9 +223,8 @@ int process_e_flag(int argc, char* argv[], int current_idx, GrepOptions* opts) {
   return next_idx;
 }
 
-/**
- * @brief Обрабатывает аргументы командной строки
- */
+// Обрабатывает аргументы командной строки
+
 int process_options(int argc, char* argv[], GrepOptions* opts) {
   int file_index = argc;
 
@@ -407,9 +399,8 @@ int finalize_scan_result(MatchScanner* scanner) {
   return result;
 }
 
-/**
- * @brief Основная функция программы grep
- */
+// Основная функция программы grep
+
 int main(int argc, char* argv[]) {
   int exit_status = 2;
 

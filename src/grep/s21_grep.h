@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Структура для хранения опций grep */
+// Структура для хранения опций grep
 typedef struct {
   bool ignore_case;   // -i: игнорировать регистр
   bool invert_match;  // -v: инвертировать совпадение
@@ -36,10 +36,10 @@ typedef struct {
   bool file_has_match;
 } MatchScanner;
 
-/* Функции из utils.c */
+// Функции из utils.c
 int portable_getline(char** lineptr, size_t* n, FILE* stream);
 
-/* Функции из s21_grep.c */
+// Функции из s21_grep.c
 char* my_strdup(const char* str);
 void init_options(GrepOptions* opts);
 void add_pattern(GrepOptions* opts, const char* pattern);
@@ -58,4 +58,4 @@ void print_matched_line(MatchScanner* scanner, const char* line);
 int finalize_scan_result(MatchScanner* scanner);
 int main(int argc, char* argv[]);
 
-#endif /* S21_GREP_H */
+#endif  // S21_GREP_H

@@ -31,14 +31,13 @@ test: $(TARGET)
 	chmod +x $(TEST_SCRIPT)
 	./$(TEST_SCRIPT)
 
-
-	 
-# Стиль кода (если используется cppcheck или clang-format)
+# Стиль кода (clang-format)
 style:
 	clang-format -i *.c *.h
 
-# Проверка на утечки памяти (если установлен valgrind)
+# Проверка на утечки памяти (valgrind)
 leak: $(TARGET)
+	chmod +x $(TEST_SCRIPT)
 	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose ./$(TEST_SCRIPT) 2>&1
 
 .PHONY: all clean rebuild test style leak

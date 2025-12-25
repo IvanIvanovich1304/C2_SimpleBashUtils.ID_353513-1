@@ -1,8 +1,7 @@
 #include "s21_grep.h"
 
-/**
- * @brief Читает строку из файла
- */
+// Читает строку из файла
+
 int portable_getline(char** lineptr, size_t* n, FILE* stream) {
   int result = -1;  // Единая переменная для результата
 

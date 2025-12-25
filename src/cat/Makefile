@@ -1,36 +1,43 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -Werror -std=c11 -pedantic -g
 
+# Имена файлов
 TARGET = s21_cat
 SOURCES = s21_cat.c
 OBJS = $(SOURCES:.c=.o)
 HEADERS = s21_cat.h
 TEST_SCRIPT = test/test_cat.sh
 
+# Цели по умолчанию
 all: $(TARGET)
 
+# Сборка основной программы
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $^
 
+# Компиляция объектных файлов
 %.o: %.c $(HEADER)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-
+# Очистка
 clean:
 	rm -f $(OBJS) $(TARGET)
 
+# Пересборка
 rebuild: clean all
 
+# Тестирование
 test: $(TARGET)
 	chmod +x $(TEST_SCRIPT)
 	./$(TEST_SCRIPT)
 	
-
+# Стиль кода (clang-format)
 style:
 	clang-format -i *.c *.h
 
+# Проверка на утечки памяти (valgrind)
 leak: $(TARGET)
 	chmod +x $(TEST_SCRIPT)
-	valgrind --leak-check=full --show-leak-kinds=all ./$(TEST_SCRIPT)
+	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose ./$(TEST_SCRIPT)
 
 .PHONY: all clean rebuild test style leak

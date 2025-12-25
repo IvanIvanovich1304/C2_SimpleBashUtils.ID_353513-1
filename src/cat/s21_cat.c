@@ -39,31 +39,33 @@ bool process_combined_flags(const char* arg, CatOptions* opts) {
 }
 
 bool process_gnu_flags(const char* arg, CatOptions* opts) {
+  bool processed = false;
+
   if (strcmp(arg, "--number") == 0) {
     opts->number_lines = true;
     if (opts->number_nonblank) {
       opts->number_lines = false;
     }
-    return true;
+    processed = true;
   } else if (strcmp(arg, "--number-nonblank") == 0) {
     opts->number_nonblank = true;
     opts->number_lines = false;
-    return true;
+    processed = true;
   } else if (strcmp(arg, "--squeeze-blank") == 0) {
     opts->squeeze_blank = true;
-    return true;
+    processed = true;
   } else if (strcmp(arg, "--show-ends") == 0) {
     opts->show_ends = true;
-    return true;
+    processed = true;
   } else if (strcmp(arg, "--show-tabs") == 0) {
     opts->show_tabs = true;
-    return true;
+    processed = true;
   } else if (strcmp(arg, "--show-nonprinting") == 0) {
     opts->show_nonprinting = true;
-    return true;
+    processed = true;
   }
 
-  return false;
+  return processed;
 }
 
 bool process_simple_flags(const char* arg, CatOptions* opts) {
@@ -140,9 +142,7 @@ void process_options(int argc, char* argv[], CatOptions* opts,
 
 void process_char(unsigned char c, const CatOptions* opts, char output[5],
                   int* out_len) {
-  // По умолчанию выводим сам символ
-  output[0] = c;
-  *out_len = 1;
+  int done = 0;
 
   // Порядок обработки ВАЖЕН для соответствия GNU cat:
   // 1. Сначала флаг -E (show_ends) для \n
@@ -151,7 +151,7 @@ void process_char(unsigned char c, const CatOptions* opts, char output[5],
   //    НО с исключениями для \t и \n если они уже обработаны
 
   // 1. Обработка конца строки с флагом -E
-  if (c == '\n' && opts->show_ends) {
+  if (!done && c == '\n' && opts->show_ends) {
     if (opts->show_nonprinting) {
       // Для -e (show_nonprinting + show_ends): \n -> $\n
       output[0] = '$';
@@ -163,11 +163,11 @@ void process_char(unsigned char c, const CatOptions* opts, char output[5],
       output[1] = '\n';
       *out_len = 2;
     }
-    return;
+    done = 1;
   }
 
   // 2. Обработка табуляции с флагом -T
-  if (c == '\t' && opts->show_tabs) {
+  if (!done && c == '\t' && opts->show_tabs) {
     if (opts->show_nonprinting) {
       // Для -t (show_nonprinting + show_tabs): \t -> ^I
       output[0] = '^';
@@ -179,66 +179,47 @@ void process_char(unsigned char c, const CatOptions* opts, char output[5],
       output[1] = 'I';
       *out_len = 2;
     }
-    return;
+    done = 1;
   }
 
-  // 3. Обработка флага -v (show_nonprinting) для остальных символов
-  if (opts->show_nonprinting) {
-    // Исключения: \t и \n обрабатываются выше, если соответствующие флаги
-    // установлены Если show_nonprinting=true но show_tabs=false, табуляция
-    // обрабатывается здесь Если show_nonprinting=true но show_ends=false,
-    // перевод строки обрабатывается здесь
-
-    if (c == '\n' && !opts->show_ends) {
-      // Перевод строки при -v без -E
-      // В GNU cat при флаге -v перевод строки выводится как есть
-      output[0] = '\n';
-      *out_len = 1;
-      return;
-    }
-
-    // Обработка остальных непечатаемых символов
-    if (c < 32 && c != 9 && c != 10 &&
-        c != 13) {  // ASCII 0-31, кроме \t(9), \n(10), \r(13)
+  // 3. Обработка остальных непечатаемых символов с флагом -v
+  if (!done && opts->show_nonprinting) {
+    if (c < 32 && c != '\t' && c != '\n') {
+      // Control characters (0-31, кроме \t и \n): ^X
       output[0] = '^';
-      output[1] =
-          c +
-          64;  // Например, ^A для 1, ^B для 2, ..., ^Z для 26, ^[ для 27 (ESC)
+      output[1] = c + 64;  // '@' = 64, так что ^A = 65, и т.д.
       *out_len = 2;
-    } else if (c == 127) {  // DEL
+      done = 1;
+    } else if (c == 127) {
+      // DEL character: ^?
       output[0] = '^';
       output[1] = '?';
       *out_len = 2;
-    } else if (c > 127 && c < 160) {  // 128-159 (M-^@ to M-^_)
-      output[0] = 'M';
-      output[1] = '-';
-      output[2] = '^';
-      output[3] = (c - 128) + 64;
-      *out_len = 4;
-    } else if (c >= 160) {  // 160-255 (M- to M-ÿ)
-      if (c == 255) {
-        // Особый случай: 255 (ÿ) показывается как M-^?
-        output[0] = 'M';
-        output[1] = '-';
-        output[2] = '^';
-        output[3] = '?';
-        *out_len = 4;
-      } else if (c == 173) {
-        // Мягкий перенос - непечатаемый
-        output[0] = 'M';
-        output[1] = '-';
-        output[2] = '^';
-        output[3] = '?';
-        *out_len = 4;
-      } else {
+      done = 1;
+    } else if (c > 127) {
+      // High bit characters: M-xxx
+      if (c >= 128 + 32 && c < 128 + 127) {
+        // M- followed by printable char
         output[0] = 'M';
         output[1] = '-';
         output[2] = c - 128;
         *out_len = 3;
+      } else {
+        // M-^X for control chars
+        output[0] = 'M';
+        output[1] = '-';
+        output[2] = '^';
+        output[3] = (c - 128) + 64;
+        *out_len = 4;
       }
+      done = 1;
     }
-    // Для печатаемых символов (32-126, 10, 13, 9) и символов >=160 (которые
-    // обрабатываются выше) output остается как есть (*out_len = 1)
+  }
+
+  // 4. По умолчанию выводим сам символ
+  if (!done) {
+    output[0] = c;
+    *out_len = 1;
   }
 }
 
