@@ -10,22 +10,34 @@ NC='\033[0m' # No Color
 # 1. Простой файл
 echo "Создаем test1.txt..."
 cat > test1.txt << EOF
-Line 1
-Line 2
-Line 3
-Line 4
-Line 5
+The quick brown fox jumps over the lazy dog.
+This sentence contains all letters of the English alphabet.
+
+Testing line breaks:
+First line
+Second line
+Third line
+
+Special characters: !@#$%^&*()_+-=[]{}|;:',.<>?
+Numbers: 1234567890
+
+End of file.
 EOF
 
 # 2. Файл с пустыми строками
 echo "Создаем test2.txt..."
 cat > test2.txt << EOF
-First line
+First line with text.
 
-Third line after empty
+Line after an empty line.
 
 
-Multiple empty lines above
+
+
+Multiple empty lines above.
+
+Line after multiple empties.
+Last line with text.
 EOF
 
 # 3. Файл с табами и непечатаемыми символами
@@ -35,6 +47,31 @@ Line with tab:	tab here
 Line with control chars:
 Special: ^A^B^C
 End of lines with $ signs
+
+This is a test file to check the cat command.
+It contains various whitespace and control characters.
+
+1. Tabs:
+Column1	Column2	Column3
+A	B	C
+Alpha	Beta	Gamma
+
+2. Spaces at end of line (invisible).   
+And spaces at the beginning (indent).
+
+3. Line feeds and carriage returns.
+(Here the line "ends" and a new one begins.)
+Another line after an empty one.
+
+4. Non-printable characters in text:
+Bell (ASCII 7): 
+Vertical tab (ASCII 11): 
+Form feed (ASCII 12): (may cause a page break)
+
+5. Mixed indentation: [TAB][SPACE][SPACE]Indented with tab then spaces.
+    Indented with spaces only.
+
+6. Special word boundaries: spaced	out	with	tabs.
 EOF
 
 # Добавляем непечатаемые символы

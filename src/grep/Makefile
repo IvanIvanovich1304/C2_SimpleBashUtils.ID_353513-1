@@ -6,7 +6,7 @@ SRCS = s21_grep.c utils.c
 OBJS = $(SRCS:.c=.o)
 TARGET = s21_grep
 HEADER = s21_grep.h
-TEST_SCRIPT = ../grep_test/test_grep.sh
+TEST_SCRIPT = test/test_grep.sh
 
 # Цели по умолчанию
 all: $(TARGET)

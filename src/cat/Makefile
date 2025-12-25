@@ -5,7 +5,7 @@ TARGET = s21_cat
 SOURCES = s21_cat.c
 OBJS = $(SOURCES:.c=.o)
 HEADERS = s21_cat.h
-TEST_SCRIPT = ../cat_test/test_cat.sh
+TEST_SCRIPT = test/test_cat.sh
 
 all: $(TARGET)
 
