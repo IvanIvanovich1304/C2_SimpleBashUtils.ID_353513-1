@@ -225,4 +225,8 @@ echo "Успешных тестов: $success_count"
 echo "Неудачных тестов: $fail_count"
 echo "Всего тестов: $((success_count + fail_count))"
 
+cleanup() {
+    rm -f "test1.txt" "test2.txt" "test3.txt" "empty.txt" "large.txt"
+}
 
+trap cleanup EXIT

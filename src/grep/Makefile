@@ -27,9 +27,7 @@ clean:
 rebuild: clean all
 
 # Тестирование
-test_1: $(TARGET)
-	./$(TARGET) -E '\b[1-9][0-9]{3,}\b|\b1[1-9][0-9]{2}\b|\b2[0-9]{3}\b' ../grep_test/test_grep.txt
-test_2: $(TARGET)
+test: $(TARGET)
 	chmod +x $(TEST_SCRIPT)
 	./$(TEST_SCRIPT)
 
@@ -40,9 +38,7 @@ style:
 	clang-format -i *.c *.h
 
 # Проверка на утечки памяти (если установлен valgrind)
-leak_1: $(TARGET)
-	valgrind --leak-check=full --show-leak-kinds=all ./$(TARGET) -E '\b[1-9][0-9]{3,}\b|\b1[1-9][0-9]{2}\b|\b2[0-9]{3}\b' ../grep_test/test_grep.txt 2>&1
-leak_2: $(TARGET)
+leak: $(TARGET)
 	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose ./$(TEST_SCRIPT) 2>&1
 
 .PHONY: all clean rebuild test style leak

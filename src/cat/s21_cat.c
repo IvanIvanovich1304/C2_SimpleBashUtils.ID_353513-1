@@ -39,38 +39,31 @@ bool process_combined_flags(const char* arg, CatOptions* opts) {
 }
 
 bool process_gnu_flags(const char* arg, CatOptions* opts) {
-  bool processed = false;
-
   if (strcmp(arg, "--number") == 0) {
     opts->number_lines = true;
     if (opts->number_nonblank) {
       opts->number_lines = false;
     }
-    processed = true;
-  }
-  if (strcmp(arg, "--number-nonblank") == 0) {
+    return true;
+  } else if (strcmp(arg, "--number-nonblank") == 0) {
     opts->number_nonblank = true;
     opts->number_lines = false;
-    processed = true;
-  }
-  if (strcmp(arg, "--squeeze-blank") == 0) {
+    return true;
+  } else if (strcmp(arg, "--squeeze-blank") == 0) {
     opts->squeeze_blank = true;
-    processed = true;
-  }
-  if (strcmp(arg, "--show-ends") == 0) {
+    return true;
+  } else if (strcmp(arg, "--show-ends") == 0) {
     opts->show_ends = true;
-    processed = true;
-  }
-  if (strcmp(arg, "--show-tabs") == 0) {
+    return true;
+  } else if (strcmp(arg, "--show-tabs") == 0) {
     opts->show_tabs = true;
-    processed = true;
-  }
-  if (strcmp(arg, "--show-nonprinting") == 0) {
+    return true;
+  } else if (strcmp(arg, "--show-nonprinting") == 0) {
     opts->show_nonprinting = true;
-    processed = true;
+    return true;
   }
 
-  return processed;
+  return false;
 }
 
 bool process_simple_flags(const char* arg, CatOptions* opts) {
@@ -106,39 +99,43 @@ void process_options(int argc, char* argv[], CatOptions* opts,
                      int* file_index) {
   init_options(opts);
 
+  bool file_found = false;
+
   for (int i = 1; i < argc; i++) {
     // Конец опций
     if (strcmp(argv[i], "--") == 0) {
       *file_index = i + 1;
-      return;
+      file_found = true;
+      break;
     }
 
     // Не опция
     if (argv[i][0] != '-') {
       *file_index = i;
-      return;
+      file_found = true;
+      break;
     }
+
+    bool processed = false;
 
     // GNU-style флаги (--number и т.д.)
-    if (process_gnu_flags(argv[i], opts)) {
-      continue;
-    }
+    if (!processed) processed = process_gnu_flags(argv[i], opts);
 
     // Сначала пробуем комбинированные флаги (-A, -e, -t)
-    if (process_combined_flags(argv[i], opts)) {
-      continue;
-    }
+    if (!processed) processed = process_combined_flags(argv[i], opts);
 
     // Потом простые флаги
-    if (process_simple_flags(argv[i], opts)) {
-      continue;
-    }
+    if (!processed) processed = process_simple_flags(argv[i], opts);
 
-    fprintf(stderr, "%s: invalid option -- '%s'\n", argv[0], argv[i] + 1);
-    exit(EXIT_FAILURE);
+    if (!processed) {
+      fprintf(stderr, "%s: invalid option -- '%s'\n", argv[0], argv[i] + 1);
+      exit(EXIT_FAILURE);
+    }
   }
 
-  *file_index = argc;
+  if (!file_found) {
+    *file_index = argc;
+  }
 }
 
 void process_char(unsigned char c, const CatOptions* opts, char output[5],
@@ -260,6 +257,7 @@ void cat_file(FILE* fp, const CatOptions* opts, int* line_num_ptr,
 
   while ((c = getc(fp)) != EOF) {
     unsigned char uc = (unsigned char)c;
+    bool skip_char = false;
 
     // Обработка сжатия пустых строк (-s)
     if (opts->squeeze_blank) {
@@ -268,7 +266,7 @@ void cat_file(FILE* fp, const CatOptions* opts, int* line_num_ptr,
           consecutive_blank_lines++;
           if (consecutive_blank_lines > 1) {
             at_start_of_line = true;
-            continue;
+            skip_char = true;
           }
         } else {
           consecutive_blank_lines = 0;
@@ -280,27 +278,29 @@ void cat_file(FILE* fp, const CatOptions* opts, int* line_num_ptr,
       }
     }
 
-    // Нумерация строк в начале строки
-    if (at_start_of_line) {
-      if (opts->number_lines) {
-        printf("%6d\t", (*line_num_ptr)++);
-      } else if (opts->number_nonblank && uc != '\n') {
-        printf("%6d\t", (*line_num_ptr)++);
+    if (!skip_char) {
+      // Нумерация строк в начале строки
+      if (at_start_of_line) {
+        if (opts->number_lines) {
+          printf("%6d\t", (*line_num_ptr)++);
+        } else if (opts->number_nonblank && uc != '\n') {
+          printf("%6d\t", (*line_num_ptr)++);
+        }
+        at_start_of_line = false;
       }
-      at_start_of_line = false;
-    }
 
-    // Обработка символа согласно флагам
-    process_char(uc, opts, char_output, &output_len);
+      // Обработка символа согласно флагам
+      process_char(uc, opts, char_output, &output_len);
 
-    // Вывод обработанного символа
-    for (int i = 0; i < output_len; i++) {
-      putchar(char_output[i]);
-    }
+      // Вывод обработанного символа
+      for (int i = 0; i < output_len; i++) {
+        putchar(char_output[i]);
+      }
 
-    // Обновление состояния начала строки
-    if (uc == '\n') {
-      at_start_of_line = true;
+      // Обновление состояния начала строки
+      if (uc == '\n') {
+        at_start_of_line = true;
+      }
     }
   }
 }
@@ -309,34 +309,30 @@ int main(int argc, char* argv[]) {
   CatOptions opts;
   int file_index = 1;
   int line_num = 1;
+  int exit_status = EXIT_SUCCESS;
 
   process_options(argc, argv, &opts, &file_index);
 
-  int exit_status = EXIT_SUCCESS;
-
   if (file_index >= argc) {
     cat_file(stdin, &opts, &line_num, true);
-    return exit_status;
-  }
+  } else {
+    for (int i = file_index; i < argc; i++) {
+      FILE* fp = fopen(argv[i], "r");
+      if (fp == NULL) {
+        fprintf(stderr, "%s: %s: No such file or directory\n", argv[0],
+                argv[i]);
+        exit_status = EXIT_FAILURE;
+      } else {
+        bool is_first_file = (i == file_index);
+        cat_file(fp, &opts, &line_num, is_first_file);
 
-  for (int i = file_index; i < argc; i++) {
-    FILE* fp = fopen(argv[i], "r");
-    if (fp == NULL) {
-      fprintf(stderr, "%s: %s: No such file or directory\n", argv[0], argv[i]);
-      exit_status = EXIT_FAILURE;
-      continue;
-    }
-
-    bool is_first_file = (i == file_index);
-    cat_file(fp, &opts, &line_num, is_first_file);
-
-    // Обеспечиваем закрытие файла даже при ошибке fclose
-    int close_result = fclose(fp);
-    if (close_result == EOF) {
-      fprintf(stderr, "%s: error closing file '%s'\n", argv[0], argv[i]);
-      exit_status = EXIT_FAILURE;
-      // Файл все равно закрывается системой при завершении программы,
-      // но мы должны отметить ошибку
+        // Обеспечиваем закрытие файла даже при ошибке fclose
+        int close_result = fclose(fp);
+        if (close_result == EOF) {
+          fprintf(stderr, "%s: error closing file '%s'\n", argv[0], argv[i]);
+          exit_status = EXIT_FAILURE;
+        }
+      }
     }
   }
 
