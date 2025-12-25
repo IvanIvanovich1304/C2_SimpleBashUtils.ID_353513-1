@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Инициализирует структуру опций значениями по умолчанию
 void init_options(CatOptions* opts) {
   opts->number_lines = false;
   opts->number_nonblank = false;
@@ -14,6 +15,7 @@ void init_options(CatOptions* opts) {
   opts->show_nonprinting = false;
 }
 
+// Обрабатывает комбинированные флаги (-A, -e, -t)
 bool process_combined_flags(const char* arg, CatOptions* opts) {
   bool processed = false;
 
@@ -26,7 +28,6 @@ bool process_combined_flags(const char* arg, CatOptions* opts) {
     // -e эквивалентно -vE
     opts->show_nonprinting = true;
     opts->show_ends = true;
-    // show_tabs НЕ устанавливается (в отличие от -A)
     processed = true;
   } else if (strcmp(arg, "-t") == 0) {
     // -t эквивалентно -vT
@@ -38,6 +39,7 @@ bool process_combined_flags(const char* arg, CatOptions* opts) {
   return processed;
 }
 
+// Обрабатывает GNU-style флаги (--number и т.д.)
 bool process_gnu_flags(const char* arg, CatOptions* opts) {
   bool processed = false;
 
@@ -68,6 +70,7 @@ bool process_gnu_flags(const char* arg, CatOptions* opts) {
   return processed;
 }
 
+// Обрабатывает одиночные флаги
 bool process_simple_flags(const char* arg, CatOptions* opts) {
   bool processed = false;
 
@@ -286,6 +289,7 @@ void cat_file(FILE* fp, const CatOptions* opts, int* line_num_ptr,
   }
 }
 
+// Основная функция программы cat
 int main(int argc, char* argv[]) {
   CatOptions opts;
   int file_index = 1;

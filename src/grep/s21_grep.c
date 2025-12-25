@@ -1,7 +1,6 @@
 #include "s21_grep.h"
 
 // Инициализирует структуру опций значениями по умолчанию
-
 void init_options(GrepOptions* opts) {
   opts->ignore_case = false;
   opts->invert_match = false;
@@ -34,7 +33,6 @@ char* my_strdup(const char* str) {
 }
 
 // Добавляет шаблон в массив шаблонов
-
 void add_pattern(GrepOptions* opts, const char* pattern) {
   int success = 0;
 
@@ -76,7 +74,6 @@ void add_pattern(GrepOptions* opts, const char* pattern) {
 }
 
 // Освобождает ресурсы
-
 void cleanup_options(GrepOptions* opts) {
   // Освобождаем регулярные выражения
   if (opts->regexes) {
@@ -107,7 +104,6 @@ void cleanup_options(GrepOptions* opts) {
 }
 
 // Компилирует все регулярные выражения
-
 int compile_regexes(GrepOptions* opts) {
   int result = -1;
 
@@ -159,7 +155,6 @@ int compile_regexes(GrepOptions* opts) {
 }
 
 // Проверяет, содержит ли строка любой из шаблонов
-
 bool contains_any_pattern(const char* line, int line_len,
                           const GrepOptions* opts) {
   bool found = false;
@@ -180,7 +175,6 @@ bool contains_any_pattern(const char* line, int line_len,
 }
 
 // Обрабатывает одиночные флаги
-
 bool process_simple_flags(const char* arg, GrepOptions* opts) {
   bool processed = false;
 
@@ -208,7 +202,6 @@ bool process_simple_flags(const char* arg, GrepOptions* opts) {
 }
 
 // Обрабатывает флаг -e с шаблоном
-
 int process_e_flag(int argc, char* argv[], int current_idx, GrepOptions* opts) {
   int next_idx = current_idx;
 
@@ -224,7 +217,6 @@ int process_e_flag(int argc, char* argv[], int current_idx, GrepOptions* opts) {
 }
 
 // Обрабатывает аргументы командной строки
-
 int process_options(int argc, char* argv[], GrepOptions* opts) {
   int file_index = argc;
 
@@ -400,7 +392,6 @@ int finalize_scan_result(MatchScanner* scanner) {
 }
 
 // Основная функция программы grep
-
 int main(int argc, char* argv[]) {
   int exit_status = 2;
 
